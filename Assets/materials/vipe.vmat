@@ -43,8 +43,14 @@ Layer0
 	F_ANISOTROPIC_GLOSS 0
 	g_flBlurAmount "0.079"
 	F_GLASS_QUALITY 0
-	g_flRefractionStrength "1.047"
+	g_flRefractionStrength "1.100"
 	TextureTranslucency "[0.294118 0.294118 0.294118 1.000000]"
 	F_OVERLAY_LAYER 0
 	AlbedoAbsorption "0.652"
+	F_ADDITIVE_BLEND 0
+	F_TEXTURE_FILTERING 0
+	F_MORPH_SUPPORTED 0
+	F_RENDER_BACKFACES 0
+	F_DO_NOT_CAST_SHADOWS 0
+	g_flAlbedoAbsorption "0.000"
 }
