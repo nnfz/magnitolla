@@ -187,9 +187,10 @@
 		var worldPanel = panelObject.Components.Create<Sandbox.WorldPanel>();
 		worldPanel.PanelSize = PanelSize;
 
-		// Game layer draws before the glass and shows through as a second copy. Overlay draws after it.
+		// Glass samples a framebuffer copy that already contains Overlay, so the panel shows through twice.
 		worldPanel.RenderOptions.Game = false;
-		worldPanel.RenderOptions.Overlay = true;
+		worldPanel.RenderOptions.Overlay = false;
+		worldPanel.RenderOptions.AfterUI = true;
 		panelObject.Components.Create<DiscPanel>();
 	}
 
