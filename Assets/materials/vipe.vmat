@@ -41,12 +41,12 @@ Layer0
 	g_vTexCoordScrollSpeed "[0.000 0.000]"
 	F_TRANSLUCENT 0
 	F_ANISOTROPIC_GLOSS 0
-	g_flBlurAmount "0.079"
+	g_flBlurAmount "0.017"
 	F_GLASS_QUALITY 0
-	g_flRefractionStrength "1.100"
+	g_flRefractionStrength "1.045"
 	TextureTranslucency "[0.294118 0.294118 0.294118 1.000000]"
 	F_OVERLAY_LAYER 0
-	AlbedoAbsorption "0.652"
+	AlbedoAbsorption "0.333"
 	F_ADDITIVE_BLEND 0
 	F_TEXTURE_FILTERING 0
 	F_MORPH_SUPPORTED 0

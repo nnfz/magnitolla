@@ -1,0 +1,18 @@
+DiscPanel {
+	width: 100%;
+	height: 100%;
+	justify-content: center;
+	align-items: center;
+	pointer-events: none;
+
+	.box {
+		position: absolute;
+		width: 100%;
+		height: 100%;
+		background-color: #e1060E;
+		pointer-events: all;
+		transition: .15s ease;
+		opacity: 12%;
+	}
+
+}
