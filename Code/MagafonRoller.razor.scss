@@ -1,0 +1,13 @@
+MagafonRoller {
+	position: absolute;
+	left: 126px;
+	top: 45px;
+	width: 80px;
+	height: 80px;
+	background-image: url(res/magafon_roller.png);
+	background-size: 100% 100%;
+	background-repeat: no-repeat;
+	transform-origin: center center;
+	pointer-events: none;
+	z-index: 2;
+}

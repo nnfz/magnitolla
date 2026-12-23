@@ -1,0 +1,287 @@
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Magnitolla
+
+<root>
+	<div class="row top">
+		<div class="source-group">
+			<label class="source">@State.Source.ToString().ToUpper()</label>
+			<label class="format">@State.Format</label>
+		</div>
+		<div class="track-group">
+			<label class="tag">FLD</label>
+			<label class="tag num">@State.Folder.ToString( "00" )</label>
+			<label class="tag">TRK</label>
+			<label class="tag num">@State.Track.ToString( "00" )</label>
+		</div>
+	</div>
+
+	<div class="row main">
+		<div class="icon">
+			@if ( State.ShowFolderIcon )
+			{
+				<div class="folder outline">
+					<div class="tab"></div>
+					<div class="slope"></div>
+					<div class="body"></div>
+				</div>
+				<div class="folder">
+					<div class="tab"></div>
+					<div class="slope"></div>
+					<div class="body"></div>
+				</div>
+			}
+			else
+			{
+				<label class="note">♪</label>
+			}
+		</div>
+		<div @ref="TitleBox" class="title-box">
+			<label @ref="TitleLabel" class="title" style="left: @(-(int)ScrollX)px">@Title</label>
+			@if ( Scrolling )
+			{
+				<label class="title" style="left: @SecondX px">@Title</label>
+			}
+		</div>
+	</div>
+
+	<div class="row bottom">
+		<label class="bitrate">@State.Bitrate kbps</label>
+		<label class="time">@TimeText</label>
+	</div>
+
+	<div class="right-plate"></div>
+
+	<div class="indicators">
+		<label class="flag @(State.Subwoofer ? "on" : "")">S/W</label>
+		<label class="flag @(State.Bass ? "on" : "")">BASS</label>
+		<div class="bass-icon outline">
+			<div class="cone"></div>
+			<div class="horn"></div>
+			<div class="wave w1"></div>
+			<div class="wave w2"></div>
+			<div class="wave w3"></div>
+			<div class="wave w4"></div>
+			<div class="wave w5"></div>
+			<div class="wave w6"></div>
+			<div class="wave w7"></div>
+			<div class="wave w8"></div>
+		</div>
+		<div class="bass-icon @(State.Bass ? "on" : "")">
+			<div class="cone"></div>
+			<div class="horn"></div>
+			<div class="wave w1"></div>
+			<div class="wave w2"></div>
+			<div class="wave w3"></div>
+			<div class="wave w4"></div>
+			<div class="wave w5"></div>
+			<div class="wave w6"></div>
+			<div class="wave w7"></div>
+			<div class="wave w8"></div>
+		</div>
+	</div>
+
+	<div class="spectrum">
+		<div class="bracket left">
+			<div class="line"></div>
+			<div class="serif top"></div>
+			<div class="serif bottom"></div>
+			<div class="ticks">
+				@for ( int t = 0; t < TickCount; t++ )
+				{
+					<div class="tick @(t == TickCount / 2 ? "mid" : "")"></div>
+				}
+			</div>
+		</div>
+
+		<div class="bars">
+			@for ( int b = 0; b < BarCount; b++ )
+			{
+				var peak = PeakIndex( b );
+				<div class="bar">
+					@for ( int s = 0; s < Segments; s++ )
+					{
+						<div class="seg @(Levels[b] * Segments > s || s == peak ? "on" : "")"></div>
+					}
+				</div>
+			}
+		</div>
+
+		<div class="bracket right">
+			<div class="line"></div>
+			<div class="serif top"></div>
+			<div class="serif bottom"></div>
+			<div class="ticks">
+				@for ( int t = 0; t < TickCount; t++ )
+				{
+					<div class="tick @(t == TickCount / 2 ? "mid" : "")"></div>
+				}
+			</div>
+		</div>
+	</div>
+
+	<HeadUnitPixelOverlay class="pixel-overlay"></HeadUnitPixelOverlay>
+</root>
+
+@code
+{
+	public HeadUnitState State { get; set; } = new();
+
+	VideoPlayer BackgroundVideo;
+
+	protected override void OnParametersSet()
+	{
+		base.OnParametersSet();
+
+		if ( BackgroundVideo != null )
+			return;
+
+		BackgroundVideo = new VideoPlayer { Repeat = true, Muted = true };
+		BackgroundVideo.OnLoaded = () => Log.Info( $"Dolphins video loaded: {BackgroundVideo.Width}x{BackgroundVideo.Height}, {BackgroundVideo.Duration:0.00}s" );
+		BackgroundVideo.OnFinished = () => Log.Info( "Dolphins video finished" );
+		BackgroundVideo.Play( FileSystem.Mounted, "res/dolphins.webm" );
+	}
+
+	public override void OnDeleted()
+	{
+		BackgroundVideo?.Dispose();
+		BackgroundVideo = null;
+		base.OnDeleted();
+	}
+
+	const int Segments = 16;
+	const int BarCount = 7;
+	const int TickCount = 25;
+	const float PeakHoldTime = 0.4f;
+	const float GapPx = 60f;
+	const float ScrollStep = 6f;
+	const float ScrollInterval = 0.1f;
+	const float SpectrumStep = 1f / 12f;
+
+	float[] Levels = new float[BarCount];
+	float[] Peaks = new float[BarCount];
+	float[] PeakHold = new float[BarCount];
+	TimeUntil nextSpectrum;
+	TimeUntil nextScroll;
+	string lastTitle;
+
+	Panel TitleBox;
+	Label TitleLabel;
+	float ScrollX;
+	float TextWidth;
+	bool Scrolling;
+
+	string Title => State.TrackTitle ?? "";
+
+	int SecondX => (int)(TextWidth + GapPx - ScrollX);
+
+	string TimeText => $"{(int)(State.Elapsed / 60):00}' {(int)(State.Elapsed % 60):00}\"";
+
+	int PeakIndex( int bar ) => MathX.CeilToInt( Peaks[bar] * Segments ) - 1;
+
+	public override void Tick()
+	{
+		if ( BackgroundVideo != null )
+		{
+			BackgroundVideo.Present();
+			Style.SetBackgroundImage( BackgroundVideo.Texture );
+		}
+
+		if ( lastTitle != State.TrackTitle )
+		{
+			lastTitle = State.TrackTitle;
+			ScrollX = 0;
+			Scrolling = false;
+		}
+
+		UpdateTitle();
+		UpdateSpectrum();
+	}
+
+	void UpdateTitle()
+	{
+		if ( TitleBox == null || TitleLabel == null )
+			return;
+
+		var boxWidth = TitleBox.Box.Rect.Width * TitleBox.ScaleFromScreen;
+		var textWidth = TitleLabel.Box.Rect.Width * TitleLabel.ScaleFromScreen;
+
+		Scrolling = boxWidth > 1f && textWidth > boxWidth + 0.5f;
+
+		if ( !Scrolling )
+		{
+			ScrollX = 0;
+			return;
+		}
+
+		TextWidth = textWidth;
+		var loop = textWidth + GapPx;
+
+		if ( nextScroll )
+		{
+			nextScroll = ScrollInterval;
+			ScrollX = (ScrollX + ScrollStep) % loop;
+		}
+	}
+
+	void UpdateSpectrum()
+	{
+		if ( !nextSpectrum )
+			return;
+
+		nextSpectrum = SpectrumStep;
+
+		for ( int i = 0; i < BarCount; i++ )
+		{
+			if ( State.Playing )
+			{
+				var level = Game.Random.Float( 0.1f, 1f );
+				Levels[i] = MathX.CeilToInt( level * Segments ) / (float)Segments;
+			}
+			else
+			{
+				Levels[i] = 0f;
+			}
+
+			if ( Levels[i] >= Peaks[i] )
+			{
+				Peaks[i] = Levels[i];
+				PeakHold[i] = PeakHoldTime;
+			}
+			else if ( PeakHold[i] > 0 )
+			{
+				PeakHold[i] -= SpectrumStep;
+			}
+			else
+			{
+				Peaks[i] = (Peaks[i] - 1f / Segments).Clamp( 0f, 1f );
+			}
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		int hash = 17;
+		hash = hash * 31 + (int)State.Source;
+		hash = hash * 31 + (State.Format ?? "").GetHashCode();
+		hash = hash * 31 + State.Folder;
+		hash = hash * 31 + State.Track;
+		hash = hash * 31 + Title.GetHashCode();
+		hash = hash * 31 + State.Bitrate;
+		hash = hash * 31 + (int)State.Elapsed;
+		hash = hash * 31 + (State.ShowFolderIcon ? 1 : 0);
+		hash = hash * 31 + (State.Subwoofer ? 1 : 0);
+		hash = hash * 31 + (State.Bass ? 1 : 0);
+		hash = hash * 31 + (Scrolling ? 1 : 0);
+		hash = hash * 31 + (int)ScrollX;
+
+		for ( int i = 0; i < BarCount; i++ )
+		{
+			hash = hash * 31 + (int)(Levels[i] * Segments);
+			hash = hash * 31 + PeakIndex( i );
+		}
+
+		return hash;
+	}
+}

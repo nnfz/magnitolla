@@ -1,0 +1,25 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Magnitolla
+
+<root>
+	<HeadUnitScreen class="screen" State=@State />
+</root>
+
+@code
+{
+	public HeadUnitState State { get; } = new();
+
+	public override void Tick()
+	{
+		if ( State.Playing )
+			State.Elapsed += Time.Delta;
+	}
+
+	protected override int BuildHash()
+	{
+		return (int)State.Elapsed;
+	}
+}

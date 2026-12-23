@@ -1,0 +1,186 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Magnitolla
+
+<root class="@(Stowed ? "stowed" : "")">
+	<MagafonInput Stowed=@Stowed OnPressed=@Press OverRoller=@OnRoller Roller=@Roller style="left: @(OffsetX)px; top: @(OffsetY)px; width: @(ImageWidth)px; height: @(Stowed ? Peek : ImageHeight)px;" />
+	<div class="plate" style="left: @(OffsetX)px; top: @(OffsetY)px;">
+		<div class="window">
+			<HeadUnit />
+		</div>
+		<div class="bezel"></div>
+		<MagafonRoller @ref="Roller" />
+	</div>
+</root>
+
+@code
+{
+	const float ImageScale = 0.5f;
+	const float ImageWidth = 1054f * ImageScale;
+	const float ImageHeight = 330f * ImageScale;
+	const float Peek = 22f;
+	const float SlideTime = 0.35f;
+
+	// Source-pixel rect of the SRC button, scaled with the face.
+	const float EjectX = 27f;
+	const float EjectY = 28f;
+	const float EjectWidth = 74f;
+	const float EjectHeight = 35f;
+	const float RollerX = 126f;
+	const float RollerY = 45f;
+	const float RollerSize = 80f;
+	const float OpenX = 486f;
+	const float OpenY = 115f;
+	const float OpenWidth = 28f;
+	const float OpenHeight = 40f;
+
+	bool Stowed;
+	bool DiscOpen;
+	GameObject DiscObject;
+	float Slide;
+	float SlideFrom;
+	float SlideTo;
+	TimeSince SlideStarted;
+	MagafonRoller Roller;
+
+	float OffsetX => MathF.Floor( (Screen.Width - ImageWidth) * 0.5f );
+	float OffsetY => MathF.Floor( Screen.Height - ImageHeight + Slide );
+
+	protected override void OnStart()
+	{
+		var screenPanel = Components.Get<ScreenPanel>();
+		if ( screenPanel == null ) return;
+
+		screenPanel.AutoScreenScale = false;
+		screenPanel.Scale = 1f;
+	}
+
+	const float Tilt = 6f;
+
+	protected override void OnUpdate()
+	{
+		var t = MathF.Min( SlideStarted / SlideTime, 1f );
+		Slide = SlideFrom + (SlideTo - SlideFrom) * EaseInOutCubic( t );
+		UpdateDisc();
+	}
+
+	void UpdateDisc()
+	{
+		if ( !DiscObject.IsValid() )
+			return;
+
+		var renderer = DiscObject.Components.Get<SkinnedModelRenderer>();
+		if ( renderer == null )
+			return;
+
+		var sequence = renderer.Sequence;
+		renderer.Enabled = true;
+
+		// Drop or freeze it before the clip finishes, or the next sample snaps to the rest pose.
+		if ( sequence.Duration > 0f && sequence.Time >= sequence.Duration - Time.Delta )
+		{
+			if ( !DiscOpen )
+			{
+				DiscObject.Destroy();
+				DiscObject = null;
+				return;
+			}
+
+			sequence.Time = sequence.Duration - 0.001f;
+		}
+
+		TiltDisc();
+	}
+
+	void TiltDisc()
+	{
+		var disc = DiscObject;
+		if ( !disc.IsValid() )
+			return;
+
+		var pointer = Mouse.Position;
+		var x = ((pointer.x / Screen.Width) * 2f - 1f).Clamp( -1f, 1f );
+		var y = (1f - (pointer.y / Screen.Height) * 2f).Clamp( -1f, 1f );
+
+		// Lean towards the cursor: its right side turns in when the pointer is on the left.
+		disc.WorldRotation = Rotation.From( y * Tilt, 180f - x * Tilt, 0f );
+	}
+
+	void Press( Vector2 screen )
+	{
+		if ( Stowed )
+		{
+			SetStowed( false );
+			return;
+		}
+
+		if ( Inside( ToPlate( screen ), EjectX, EjectY, EjectWidth, EjectHeight ) )
+			SetStowed( true );
+		else if ( Inside( ToPlate( screen ), OpenX, OpenY, OpenWidth, OpenHeight ) )
+			ToggleDisc();
+	}
+
+	void ToggleDisc()
+	{
+		DiscOpen = !DiscOpen;
+
+		if ( DiscOpen )
+			SpawnDisc();
+
+		var renderer = DiscObject.IsValid() ? DiscObject.Components.Get<SkinnedModelRenderer>() : null;
+		if ( renderer == null )
+			return;
+
+		renderer.Sequence.Name = DiscOpen ? "disc_open" : "disc_close";
+		renderer.Sequence.Looping = false;
+		renderer.Sequence.Time = Time.Delta;
+	}
+
+	void SpawnDisc()
+	{
+		if ( DiscObject.IsValid() )
+			DiscObject.Destroy();
+
+		DiscObject = new GameObject( true, "disc" );
+		DiscObject.WorldPosition = new Vector3( 60f, 0f, 2.5f );
+		DiscObject.WorldRotation = Rotation.From( 0f, 180f, 0f );
+		DiscObject.WorldScale = new Vector3( 0.3f );
+
+		var renderer = DiscObject.Components.Create<SkinnedModelRenderer>();
+		renderer.Model = Model.Load( "models/disc.vmdl" );
+		renderer.UseAnimGraph = false;
+		renderer.Sequence.Name = "disc_open";
+		renderer.Sequence.Looping = false;
+		renderer.Sequence.Time = Time.Delta;
+	}
+
+	void SetStowed( bool stowed )
+	{
+		Stowed = stowed;
+		SlideFrom = Slide;
+		SlideTo = stowed ? ImageHeight - Peek : 0f;
+		SlideStarted = 0f;
+		StateHasChanged();
+	}
+
+	static float EaseInOutCubic( float t )
+	{
+		return t < 0.5f ? 4f * t * t * t : 1f - MathF.Pow( -2f * t + 2f, 3f ) / 2f;
+	}
+
+	bool OnRoller( Vector2 screen ) => Inside( ToPlate( screen ), RollerX, RollerY, RollerSize, RollerSize );
+
+	Vector2 ToPlate( Vector2 screen ) => screen - new Vector2( OffsetX, OffsetY );
+
+	bool Inside( Vector2 point, float x, float y, float width, float height )
+	{
+		return point.x >= x && point.x <= x + width && point.y >= y && point.y <= y + height;
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( (int)Screen.Width, (int)Screen.Height, Stowed, (int)Slide );
+	}
+}

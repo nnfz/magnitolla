@@ -1,0 +1,40 @@
+@using Sandbox
+@using Sandbox.Rendering
+@using Sandbox.UI
+@inherits Panel
+@implements IPanelDraw
+@namespace Magnitolla
+
+<root></root>
+
+@code
+{
+	const string ShaderPath = "shaders/head_unit_screen.shader";
+
+	Material _material;
+
+	void IPanelDraw.Draw( PaintCommandList commands )
+	{
+		var rect = Box.Rect;
+		if ( rect.Width <= 1f || rect.Height <= 1f )
+			return;
+
+		// Layout rect ignores the CSS scale on the parent, so the grid would be sized
+		// for 640x160 while the quad is drawn at the scaled size. The overhang then
+		// clamps to the last framebuffer texel and smears it across the edges.
+		var scale = ScaleToScreen;
+		var origin = rect.Position * scale;
+		var size = new Vector2( rect.Width, rect.Height ) * scale;
+
+		_material ??= Material.FromShader( ShaderPath );
+		if ( _material is null )
+			return;
+
+		var attributes = commands.Attributes;
+		attributes.GrabFrameTexture( "FrameBufferCopyTexture", PaintMipmapFilter.None );
+		attributes.Set( "ScreenOrigin", origin );
+		attributes.Set( "ScreenSize", size );
+
+		commands.DrawQuad( rect, _material, Color.White );
+	}
+}

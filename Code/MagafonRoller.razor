@@ -1,0 +1,21 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Magnitolla
+
+<root style="transform: rotate(@(Angle)deg);"></root>
+
+@code
+{
+	const float WheelStep = 12f;
+	const float DragScale = 2f;
+
+	public float Angle { get; private set; }
+
+	public void Roll( float delta ) => Angle += delta * DragScale;
+
+	public void Wheel( float delta ) => Angle -= MathF.Sign( delta ) * WheelStep;
+
+	protected override int BuildHash() => (int)Angle;
+}

@@ -1,0 +1,99 @@
+<!-- kv3 encoding:text:version{e21c7f3c-8a33-41c5-9977-a76d3a32aa0d} format:modeldoc30:version{8c2d7a91-9c42-4bf0-883a-5a3b1762d4f1} -->
+{
+	rootNode = {
+		_class = "RootNode"
+		children = [
+			{
+				_class = "RenderMeshList"
+				children = [
+					{
+						_class = "RenderMeshFile"
+						filename = "models/keeek.fbx"
+						import_scale = 1.0
+						parent_bone = ""
+					},
+				]
+			},
+			{
+				_class = "MaterialGroupList"
+				children = [
+					{
+						_class = "DefaultMaterialGroup"
+						use_global_default = false
+						remaps = [
+							{
+								from = "Wipe_Marks.001"
+								to = "materials/vipe.vmat"
+							},
+							{
+								from = "disc_1"
+								to = "materials/disc1.vmat"
+							},
+							{
+								from = "disc_2"
+								to = "materials/disc2.vmat"
+							},
+							{
+								from = "disc_3"
+								to = "materials/disc3.vmat"
+							},
+						]
+					},
+				]
+			},
+			{
+				_class = "AnimationList"
+				children = [
+					{
+						_class = "AnimFile"
+						name = "disc_open"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.0
+						fade_out_time = 0.0
+						looping = false
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						enable_scale = false
+						source_filename = "models/kEEEK_open.fbx"
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 0
+						reverse = false
+					},
+					{
+						_class = "AnimFile"
+						name = "disc_close"
+						activity_name = ""
+						activity_weight = 1
+						weight_list_name = ""
+						fade_in_time = 0.0
+						fade_out_time = 0.0
+						looping = false
+						delta = false
+						worldSpace = false
+						hidden = false
+						anim_markup_ordered = false
+						disable_compression = false
+						enable_scale = false
+						source_filename = "models/kEEEK_close.fbx"
+						start_frame = -1
+						end_frame = -1
+						framerate = -1.0
+						take = 0
+						reverse = false
+					},
+				]
+			},
+		]
+		model_archetype = "animated_model"
+		primary_associated_entity = ""
+		anim_graph_name = ""
+		skeleton_name = "models/disc.skel"
+	}
+}

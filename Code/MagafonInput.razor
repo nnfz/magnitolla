@@ -1,0 +1,64 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@inherits Panel
+@namespace Magnitolla
+
+<root></root>
+
+@code
+{
+	public bool Stowed { get; set; }
+	public MagafonRoller Roller { get; set; }
+	public Action<Vector2> OnPressed { get; set; }
+	public Func<Vector2, bool> OverRoller { get; set; }
+
+	bool rolling;
+
+	public MagafonInput()
+	{
+		ButtonInput = PanelInputType.UI;
+	}
+
+	protected override void OnMouseDown( MousePanelEvent e )
+	{
+		if ( e.MouseButton != MouseButtons.Left )
+			return;
+
+		if ( !Stowed && OverRoller?.Invoke( Mouse.Position ) == true )
+		{
+			rolling = true;
+			SetMouseCapture( true );
+			return;
+		}
+
+		OnPressed?.Invoke( Mouse.Position );
+	}
+
+	protected override void OnMouseMove( MousePanelEvent e )
+	{
+		if ( !rolling )
+			return;
+
+		Roller?.Roll( e.MouseDelta.y );
+	}
+
+	protected override void OnMouseUp( MousePanelEvent e )
+	{
+		if ( e.MouseButton != MouseButtons.Left || !rolling )
+			return;
+
+		rolling = false;
+		SetMouseCapture( false );
+	}
+
+	public override void OnMouseWheel( Vector2 value )
+	{
+		if ( Stowed || OverRoller?.Invoke( Mouse.Position ) != true )
+			return;
+
+		Roller?.Wheel( value.y );
+	}
+
+	protected override int BuildHash() => Stowed ? 1 : 0;
+}
